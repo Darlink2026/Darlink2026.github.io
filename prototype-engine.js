@@ -13,6 +13,7 @@
     chat2: "darlink-chat-step-2",
     chat3: "darlink-chat-step-3",
     chatContext: "darlink-chat-context",
+    communityOpenPost: "darlink-community-open-post",
     zhihuSharePending: "darlink-zhihu-share-pending",
     registration: "darlink-registration-session",
     userProgress: "darlink-user-progress",
@@ -1882,7 +1883,7 @@
       name: item.name,
       initials: item.initials && item.initials !== "DT" ? item.initials : displayInitials(item.name || "", "DT"),
       subtitle: copy("AI twin · speaks in their voice", "AI 分身 · 用本人的口吻聊天", "AI 分身 · 用本人的口吻聊天"),
-      colors: item.colors || ["#1772f6", "#8fc1ff"],
+      colors: peerColors(item.id),
       opener: item.body || copy(
         "Hey! What have you been up to lately?",
         "嗨～最近在忙啥呀？",
@@ -1895,8 +1896,49 @@
         `向 ${item.name} 聊聊校园节奏和兴趣。`,
         `向 ${item.name} 聊聊校園節奏和興趣。`
       ),
-      avatar: profileAvatarSrc(item, item.name),
+      avatar: profileAvatarSrc({ ...item, initials: displayInitials(item.name || "", "TA"), colors: peerColors(item.id) }, item.name),
     };
+  }
+
+  // a steady colour per person, so initials avatars tell people apart
+  const PEER_COLORS = [["#1772f6", "#6cb6ff"], ["#f2994a", "#f8c77e"], ["#27ae60", "#7bd89b"], ["#9b51e0", "#c79cf2"], ["#eb5757", "#f5a3a3"], ["#2d9cdb", "#8fd3f7"], ["#d4a017", "#f0d36b"], ["#e05297", "#f3a6c9"]];
+
+  function peerColors(id) {
+    let h = 0;
+    for (const ch of String(id || "")) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    return PEER_COLORS[h % PEER_COLORS.length];
+  }
+
+  function utcStamp(iso) {
+    if (!iso) return null;
+    const text = String(iso);
+    const t = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(text) ? text : `${text}Z`);
+    return Number.isNaN(t) ? null : t;
+  }
+
+  function chatTimeLabel(stamp) {
+    const d = new Date(stamp);
+    const now = new Date();
+    const hm = d.toLocaleTimeString(lang() === "en" ? "en-US" : "zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+    if (d.toDateString() === now.toDateString()) return hm;
+    const y = new Date(now); y.setDate(now.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return `${copy("Yesterday", "昨天", "昨天")} ${hm}`;
+    return lang() === "en" ? `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })} ${hm}` : `${d.getMonth() + 1}月${d.getDate()}日 ${hm}`;
+  }
+
+  function chatRowsCss() {
+    return `
+      #chat-messages .darlink-context-message{align-items:flex-start !important}
+      #chat-messages .darlink-context-message.is-cont{margin-top:-10px}
+      #chat-messages .dcm-av{position:relative;flex:none;width:36px;height:36px}
+      #chat-messages .dcm-av img{width:36px;height:36px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 1px rgba(18,18,18,.06)}
+      #chat-messages .dcm-av i{position:absolute;right:-4px;bottom:-3px;font-style:normal;font-size:9px;font-weight:800;line-height:1;color:#fff;background:#1772f6;border:2px solid #fff;border-radius:999px;padding:2px 4px}
+      #chat-messages .is-cont .dcm-av{visibility:hidden;height:0}
+      #chat-messages .darlink-context-message.owner .glass-bubble-ai{box-shadow:0 0 0 1.5px rgba(23,114,246,.35) !important}
+      #chat-messages .dcm-time{margin:14px auto 6px;text-align:center;font-size:12px;color:#8590a6}
+      #chat-messages .dcm-owner-note{margin:4px auto 8px;text-align:center;font-size:12px;color:#1772f6;font-weight:600}
+      .dcm-twin-pill{display:inline-block;vertical-align:3px;margin-left:6px;font-size:11px;font-weight:700;color:#1772f6;background:rgba(23,114,246,.1);border-radius:999px;padding:2px 8px}
+    `;
   }
 
   function plazaTwinModalMarkup(card, api) {
@@ -6587,6 +6629,12 @@
       .dlc-primary{border-radius:4px}
       .dlc-reply button.send{background:var(--accent)}
       .dlc-chips button.on,.dlc-tags button.on{background:rgba(23,114,246,.08);color:var(--accent)}
+      .dlc-filter{display:flex;align-items:center;gap:10px;background:#fff;padding:10px 20px;box-shadow:0 1px 3px rgba(18,18,18,.1);clip-path:inset(0 -6px -6px -6px)}
+      .dlc-filter .dlc-tags{flex:1;min-width:0;padding:0;margin:0;box-shadow:none;clip-path:none}
+      .dlc-sort{flex:none;display:flex;gap:2px;padding:2px;border-radius:6px;background:var(--fill, rgba(133,144,166,.14))}
+      .dlc-sort button{border:0;background:transparent;border-radius:4px;padding:4px 10px;font-size:13px;font-weight:500;color:#8590a6;cursor:pointer}
+      .dlc-sort button.on{background:#fff;color:#121212;box-shadow:0 1px 2px rgba(18,18,18,.1)}
+      @media(max-width:640px){.dlc-filter{padding:8px 14px}}
       @media(max-width:640px){.dlc-bar{padding:0 14px}.dlc-tabs{gap:18px}.dlc-card{padding:14px}.dlc-thumb{width:104px;height:72px}.dlc-acts{gap:16px}.dlc-card h3{font-size:16px}.dlc-excerpt{font-size:14px}.dlc-tags{padding:8px 14px}}
     `;
   }
@@ -6601,8 +6649,10 @@
     const GRADS = [["#ffe3ea", "#fff1dc"], ["#dfeeff", "#ece6ff"], ["#dcf6ea", "#e6f6ff"], ["#fff3cc", "#ffe0d6"], ["#efe5ff", "#ffe3f1"], ["#e5f0ff", "#e9fff6"]];
     const KIND = { note: copy("Note", "笔记", "筆記"), buddy: copy("Find buddies", "找搭子", "找搭子"), poll: copy("Poll", "投票", "投票"), who: copy("Who's real", "谁是本人", "誰是本人"), link: copy("Link", "分享链接", "分享連結") };
     const WHO_QS = ["暗恋的人突然发来「在吗」，你回什么？", "室友凌晨两点还在打游戏，你怎么说？", "用一句话介绍你自己", "期末周凌晨三点，你在干嘛？", "你妈问「有对象了吗」，你怎么答？", "朋友找你借 500 块，你怎么回？"];
-    const TABS = [["recommend", copy("For you", "推荐", "推薦")], ["latest", copy("Latest", "最新", "最新")], ["school", copy("My school", "同校", "同校")],
-      ["buddy", copy("Buddies", "找搭子", "找搭子")], ["poll", copy("Polls", "投票", "投票")], ["who", copy("Who's real", "谁是本人", "誰是本人")], ["saved", copy("Saved", "收藏", "收藏")]];
+    // 最新 is a sort switch, 投票 and 谁是本人 share 互动, 收藏 lives on the profile page
+    const TABS = [["recommend", copy("For you", "推荐", "推薦")], ["school", copy("My school", "同校", "同校")],
+      ["buddy", copy("Buddies", "找搭子", "找搭子")], ["play", copy("Games", "互动", "互動")]];
+    let sort = "hot";
     const SUGGESTED_TAGS = ["学习氛围", "周末计划", "吃喝", "求助", "宿舍日常", "运动", "考研", "实习"];
     const ACTIVITIES = ["约自习", "约饭", "约运动", "约看展", "约旅行", "约游戏", "其他"];
     let tab = "recommend";
@@ -6615,7 +6665,7 @@
     root.innerHTML = `
       <div class="dlc-bar"><div class="dlc-tabs">${TABS.map(([k, label]) => `<button type="button" data-tab="${k}" class="${k === tab ? "on" : ""}">${label}</button>`).join("")}</div>
         <button type="button" class="dlc-new">＋ ${copy("Post", "发布", "發布")}</button></div>
-      <div class="dlc-tags"></div>
+      <div class="dlc-filter"><div class="dlc-sort"><button type="button" data-sort="hot" class="on">${copy("Popular", "热门", "熱門")}</button><button type="button" data-sort="new">${copy("Newest", "最新", "最新")}</button></div><div class="dlc-tags"></div></div>
       <div class="dlc-grid"><div class="dlc-empty">${copy("Loading…", "正在加载…", "正在載入…")}</div></div>`;
     if (oldComposer && oldComposer.parentNode) oldComposer.before(root);
     else feedColumn.appendChild(root);
@@ -6669,6 +6719,7 @@
 
     const load = async () => {
       const params = new URLSearchParams({ tab, tag: tagFilter });
+      if (sort === "new") params.set("sort", "new");
       if (token) params.set("user_token", token);
       const res = await getJSON(`/api/community/v2/feed?${params}`);
       if (!res || !res.ok) { grid.innerHTML = `<div class="dlc-empty">${copy("Community is unavailable right now.", "社区暂时打不开，稍后再试。", "社群暫時打不開，稍後再試。")}</div>`; return; }
@@ -6677,7 +6728,19 @@
       const tags = res.hot_tags || [];
       tagsBar.innerHTML = tags.map((t) => `<button type="button" data-tag="${escapeHtml(t)}" class="${t === tagFilter ? "on" : ""}">#${escapeHtml(t)}</button>`).join("");
       tagsBar.style.display = tags.length ? "" : "none";
+      const pending = read(STORAGE.communityOpenPost, null);
+      if (pending && pending.id) {
+        localStorage.removeItem(STORAGE.communityOpenPost);
+        if (!posts.find((x) => x.id === pending.id)) posts.push(pending);
+        openDetail(pending.id);
+      }
     };
+    root.querySelector(".dlc-sort").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sort]"); if (!b || b.dataset.sort === sort) return;
+      sort = b.dataset.sort;
+      root.querySelectorAll(".dlc-sort button").forEach((x) => x.classList.toggle("on", x === b));
+      load();
+    });
 
     const like = async (id) => {
       if (requireLogin && !requireLogin()) return null;
@@ -8299,18 +8362,18 @@
     const aiDrafts = [
       copy(
         "What is one small campus problem Darlink should help solve first? #Darlink #CampusPulse #DigitalTwin",
-        "你希望 Darlink 社区先帮大家解决哪一个小但真实的校园问题？ #Darlink #CampusPulse #DigitalTwin",
-        "你希望 Darlink 社群先幫大家解決哪一個小但真實的校園問題？ #Darlink #CampusPulse #DigitalTwin",
+        "你希望 Darlink 社区先帮大家解决哪一个小但真实的校园问题？ #Darlink #校园日常 #数字分身",
+        "你希望 Darlink 社群先幫大家解決哪一個小但真實的校園問題？ #Darlink #校園日常 #數位分身",
       ),
       copy(
         "If your digital twin could introduce you to one kind of person this week, who would it be? #DigitalTwin #CampusPulse",
-        "如果你的分身这周可以帮你介绍一种人，你最想遇见谁？ #DigitalTwin #CampusPulse",
-        "如果你的數位人這週可以幫你介紹一種人，你最想遇見誰？ #DigitalTwin #CampusPulse",
+        "如果你的分身这周可以帮你介绍一种人，你最想遇见谁？ #数字分身 #校园日常",
+        "如果你的數位人這週可以幫你介紹一種人，你最想遇見誰？ #數位分身 #校園日常",
       ),
       copy(
         "Share one thing you are building, learning, or testing this week. Maybe someone here can join you. #CampusMakers #Darlink",
-        "分享一个你这周正在做、正在学、或正在测试的事情，也许这里有人可以一起加入。 #CampusMakers #Darlink",
-        "分享一個你這週正在做、正在學、或正在測試的事情，也許這裡有人可以一起加入。 #CampusMakers #Darlink",
+        "分享一个你这周正在做、正在学、或正在测试的事情，也许这里有人可以一起加入。 #一起做点事 #Darlink",
+        "分享一個你這週正在做、正在學、或正在測試的事情，也許這裡有人可以一起加入。 #一起做點事 #Darlink",
       ),
     ];
     const quickDraftForButton = (button) => {
@@ -8319,15 +8382,15 @@
       if (/study|学习|學習/.test(text)) {
         return copy(
           "Looking for a focused study block today. Anyone working on similar coursework or want to co-work quietly? #StudyVibes #CampusPulse",
-          "今天想找一个专注学习时段。有没有人在学类似课程，或者想一起安静自习？ #StudyVibes #CampusPulse",
-          "今天想找一個專注學習時段。有沒有人在學類似課程，或者想一起安靜自習？ #StudyVibes #CampusPulse",
+          "今天想找一个专注学习时段。有没有人在学类似课程，或者想一起安静自习？ #自习 #校园日常",
+          "今天想找一個專注學習時段。有沒有人在學類似課程，或者想一起安靜自習？ #自習 #校園日常",
         );
       }
       if (/weekend|周末|週末/.test(text)) {
         return copy(
           "Any weekend plans around campus? I am looking for something low-pressure: coffee, walk, study break, or a small event. #WeekendPlans #CampusPulse",
-          "周末校园附近有什么计划吗？想找一个轻松一点的安排：咖啡、散步、学习间隙，或者小活动。 #WeekendPlans #CampusPulse",
-          "週末校園附近有什麼計畫嗎？想找一個輕鬆一點的安排：咖啡、散步、學習間隙，或者小活動。 #WeekendPlans #CampusPulse",
+          "周末校园附近有什么计划吗？想找一个轻松一点的安排：咖啡、散步、学习间隙，或者小活动。 #周末计划 #校园日常",
+          "週末校園附近有什麼計畫嗎？想找一個輕鬆一點的安排：咖啡、散步、學習間隙，或者小活動。 #週末計畫 #校園日常",
         );
       }
       return "";
@@ -8986,13 +9049,93 @@
     });
   }
 
+  const PATH_CARD_LABELS = [
+    () => copy("In one line", "一句话认识 TA", "一句話認識 TA"),
+    () => copy("With people", "和人相处", "和人相處"),
+    () => copy("Looking for", "想找的人", "想找的人"),
+  ];
+  const OPENER_RE = /[，。；;\s]*(?:开口可以问|可以这样开口|开场可以聊|开场可以问|可以问问\s*TA|可以问\s*TA|可以从这里聊起)[：:]\s*(.+)$/;
+
+  function pathCardLabel(card, index) {
+    const label = normalize(card?.label);
+    return label && !/^(画像卡|畫像卡|signal)\s*\d/i.test(label) ? label : (PATH_CARD_LABELS[index] || PATH_CARD_LABELS[0])();
+  }
+
+  function stripQuotes(text) {
+    return normalize(text).replace(/^[「“"']+|[」”"']+$/g, "").trim();
+  }
+
+  function pathCardOpener(card) {
+    if (normalize(card?.opener)) return stripQuotes(card.opener);
+    const m = String(card?.body || "").match(OPENER_RE);
+    return m ? stripQuotes(m[1]) : "";
+  }
+
+  function pathCardBody(card) {
+    const body = normalize(String(card?.body || "").replace(OPENER_RE, normalize(card?.opener) ? "$&" : "")).replace(/[，；;：:]$/, "");
+    return body && !/[。！？.!?」…]$/.test(body) ? `${body}。` : body;
+  }
+
+  function pathCardTags(cards) {
+    const seen = new Set();
+    const out = [];
+    [cards[0], cards[2], cards[1]].forEach((card) => (card?.tags || []).forEach((tag) => {
+      const t = normalize(tag).replace(/^#/, "");
+      if (t && !seen.has(t)) { seen.add(t); out.push(t); }
+    }));
+    return out.slice(0, 6);
+  }
+
+  function pathOneCardMarkup(cards, key, data) {
+    const [lead, ...rest] = cards;
+    const opener = pathCardOpener(cards[2] || {});
+    const side = rest.map((card, i) => `<section>
+        <small>${escapeHtml(pathCardLabel(card, i + 1))}</small>
+        <h5>${escapeHtml(card.title || "")}</h5>
+        <p>${escapeHtml(pathCardBody(card))}</p>
+      </section>`).join("");
+    const tags = pathCardTags(cards);
+    return `<div class="dpx">
+      ${lead ? `<div class="dpx-lead"><h4>${escapeHtml(lead.title || "")}</h4><p>${escapeHtml(pathCardBody(lead))}</p></div>` : ""}
+      ${side ? `<div class="dpx-two">${side}</div>` : ""}
+      ${opener ? `<div class="dpx-opener"><div><small>${copy("Say hi like this", "可以这样开口", "可以這樣開口")}</small><p>「${escapeHtml(opener)}」</p></div><button type="button" data-dpx-copy="${escapeHtml(opener)}" data-darlink-local-control="true">${copy("Copy", "复制", "複製")}</button></div>` : ""}
+      ${tags.length ? `<div class="dpx-tags">${tags.map((t) => `<em>${escapeHtml(t)}</em>`).join("")}</div>` : ""}
+      ${data.fromZhihu ? `<div class="dpx-foot"><span><i>知</i>${copy("Drafted from your Zhihu", "根据你的知乎生成", "根據你的知乎生成")}</span><button type="button" data-darlink-path-refine="${key}" data-darlink-local-control="true">${copy("Not quite you? Answer a few questions →", "不够准？回答几个问题完善 →", "不夠準？回答幾個問題完善 →")}</button></div>` : ""}
+    </div>`;
+  }
+
+  function pathOneCardCss() {
+    return `
+      body .dpx{margin-top:16px}
+      body .dpx-lead h4{font-size:22px;line-height:1.4;font-weight:700;color:#121212;margin:0}
+      body .dpx-lead p{margin:10px 0 0;font-size:15px;line-height:1.75;color:#2b2f36}
+      body .dpx-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+      body .dpx-two section{background:#f6f7f9;border-radius:10px;padding:14px 16px}
+      body .dpx-two small{display:block;font-size:12px;color:#8590a6;letter-spacing:.04em}
+      body .dpx-two h5{margin:6px 0 0;font-size:15px;line-height:1.45;font-weight:600;color:#121212}
+      body .dpx-two p{margin:6px 0 0;font-size:13.5px;line-height:1.7;color:#535861}
+      body .dpx-opener{display:flex;align-items:center;gap:12px;margin-top:14px;border-left:3px solid #1772f6;background:rgba(23,114,246,.07);border-radius:0 10px 10px 0;padding:12px 14px}
+      body .dpx-opener div{flex:1;min-width:0}
+      body .dpx-opener small{font-size:12px;color:#1772f6;font-weight:600}
+      body .dpx-opener p{margin:4px 0 0;font-size:14.5px;line-height:1.6;color:#121212}
+      body .dpx-opener button{flex:none;border:0;background:#fff;color:#1772f6;font-size:13px;border-radius:999px;padding:6px 12px;cursor:pointer;box-shadow:none}
+      body .dpx-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+      body .dpx-tags em{font-style:normal;font-size:13px;color:#1772f6;background:rgba(23,114,246,.08);border-radius:999px;padding:4px 11px}
+      body .dpx-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid rgba(18,18,18,.08);font-size:13px;color:#8590a6}
+      body .dpx-foot span{display:inline-flex;align-items:center;gap:6px}
+      body .dpx-foot i{font-style:normal;font-weight:800;color:#fff;background:#1772f6;border-radius:4px;font-size:11px;padding:1px 4px}
+      body .dpx-foot button{border:0;background:none;padding:0;color:#1772f6;font-size:13px;font-weight:600;cursor:pointer;box-shadow:none}
+      @media(max-width:640px){body .dpx-two{grid-template-columns:1fr}body .dpx-lead h4{font-size:19px}}
+    `;
+  }
+
   function pathProfileCardsMarkup(cards = [], pathKey = "", editing = false) {
     if (!cards.length) return "";
     return `<div class="darlink-profile-page-rail">${cards.map((card, index) => {
       if (editing && pathKey) {
         const tagsText = (card.tags || []).slice(0, 4).join("、");
         return `<article class="darlink-profile-card darlink-profile-page-card is-path-editable">
-          <span>${copy(`Signal ${index + 1}`, `画像卡 ${index + 1}`, `畫像卡 ${index + 1}`)}</span>
+          <span>${escapeHtml(pathCardLabel(card, index))}</span>
           ${pathProfileEditableFieldMarkup(pathKey, index, "title", card.title || copy("Profile signal", "画像信号", "畫像信號"), { displayTag: "h4", className: "darlink-path-signal-title" })}
           ${pathProfileEditableFieldMarkup(pathKey, index, "body", card.body || "", { displayTag: "p", className: "darlink-path-signal-body", multiline: true })}
           ${pathProfileEditableFieldMarkup(pathKey, index, "tags", tagsText, { displayTag: "div", className: "darlink-path-signal-tags" })}
@@ -9040,8 +9183,7 @@
         </div>
         <button type="button" class="darlink-path-edit-btn${editing ? " is-active" : ""}" data-darlink-path-edit="${key}" data-darlink-local-control="true">${editing ? copy("Done", "完成", "完成") : copy("Edit", "编辑", "編輯")}</button>
       </div>
-      ${data.fromZhihu && !editing ? `<div class="darlink-zhihu-refine"><span>${copy("Drafted from your Zhihu. Not quite you?", "这张名片根据你的知乎生成。觉得不够准？", "這張名片根據你的知乎生成。覺得不夠準？")}</span><button type="button" data-darlink-path-refine="${key}" data-darlink-local-control="true">${copy("Answer a few questions to refine it", "回答几个问题完善", "回答幾個問題完善")} →</button></div>` : ""}
-      ${pathProfileCardsMarkup(cards, key, editing)}
+      ${editing ? pathProfileCardsMarkup(cards, key, editing) : pathOneCardMarkup(cards, key, data)}
     </article>`;
   }
 
@@ -9127,6 +9269,16 @@
     if (!doc.body || doc.body.dataset.darlinkPathActionsBound === "true") return;
     doc.body.dataset.darlinkPathActionsBound = "true";
     doc.addEventListener("click", (event) => {
+      const copyBtn = event.target.closest("[data-dpx-copy]");
+      if (copyBtn) {
+        event.preventDefault();
+        const text = copyBtn.getAttribute("data-dpx-copy") || "";
+        (navigator.clipboard?.writeText(text) || Promise.reject()).catch(() => {}).finally(() => {
+          copyBtn.textContent = copy("Copied", "已复制", "已複製");
+          window.setTimeout(() => { copyBtn.textContent = copy("Copy", "复制", "複製"); }, 1500);
+        });
+        return;
+      }
       const refine = event.target.closest("[data-darlink-path-refine]");
       if (refine) {
         event.preventDefault();
@@ -9485,7 +9637,7 @@
 
   function enhanceProfile(doc, api) {
     injectStyle(doc, communityFriendsCss() + profilePageCss());
-    appendStyle(doc, "zhihu-import", zhihuImportCss());
+    appendStyle(doc, "zhihu-import", zhihuImportCss() + pathOneCardCss());
     removeMobileBottomNavigation(doc);
     doc.querySelector("aside")?.remove();
     const main = doc.querySelector("main");
@@ -9516,6 +9668,44 @@
       loadProfileFriends(doc);
     });
     loadProfileFriends(doc);
+    loadProfileSaved(doc, api);
+  }
+
+  // 收藏 moved off the campus tabs: the posts you saved, on your own page
+  async function loadProfileSaved(doc, api) {
+    const token = authUserToken();
+    const bento = doc.querySelector("main section.grid");
+    if (!token || !bento) return;
+    appendStyle(doc, "profile-saved", `
+      .darlink-profile-saved h3{display:flex;align-items:baseline;gap:8px}
+      .darlink-profile-saved h3 small{font-size:13px;font-weight:500;color:#8590a6}
+      .darlink-saved-list{list-style:none;margin:0;padding:0}
+      .darlink-saved-list li+li{border-top:1px solid rgba(18,18,18,.06)}
+      .darlink-saved-list button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:12px 4px;cursor:pointer;border-radius:8px}
+      .darlink-saved-list button:hover{background:#f6f8fb}
+      .darlink-saved-list b{display:block;font-size:15px;line-height:1.45;color:#121212;font-weight:600}
+      .darlink-saved-list span{display:block;font-size:13px;color:#8590a6;margin-top:3px}
+      .darlink-saved-empty{font-size:14px;color:#8590a6;margin:0}`);
+    let card = bento.querySelector(".darlink-profile-saved");
+    if (!card) {
+      card = doc.createElement("section");
+      card.className = "md:col-span-12 glass-card rounded-xl p-8 darlink-profile-saved";
+      card.dataset.darlinkLocalControl = "true";
+      bento.appendChild(card);
+    }
+    const res = await getJSON(`/api/community/v2/feed?tab=saved&user_token=${encodeURIComponent(token)}`);
+    const posts = res && res.ok ? (res.posts || []) : [];
+    const title = (p) => normalize(p.title || (p.extra && p.extra.title) || String(p.body || "").split("\n")[0]).slice(0, 60);
+    card.innerHTML = `<h3 class="font-headline-md text-headline-md text-on-surface mb-2">${copy("Saved posts", "我的收藏", "我的收藏")}${posts.length ? `<small>${posts.length}</small>` : ""}</h3>
+      ${posts.length
+        ? `<ul class="darlink-saved-list">${posts.slice(0, 8).map((p, i) => `<li><button type="button" data-saved="${i}" data-darlink-local-control="true"><b>${escapeHtml(title(p))}</b><span>${escapeHtml((p.author && p.author.name) || "")}${p.like_count ? ` · ${p.like_count} ${copy("likes", "赞", "讚")}` : ""}</span></button></li>`).join("")}</ul>`
+        : `<p class="darlink-saved-empty">${copy("Nothing saved yet. Tap Save on a campus post to keep it here.", "还没有收藏。在校园里看到喜欢的帖子，点「收藏」就会出现在这里。", "還沒有收藏。在校園裡看到喜歡的帖子，點「收藏」就會出現在這裡。")}</p>`}`;
+    card.querySelector(".darlink-saved-list")?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-saved]");
+      if (!b) return;
+      write(STORAGE.communityOpenPost, posts[Number(b.dataset.saved)]);
+      navigateFromFrame(doc, api, api?.page?.community || "community_campus_pulse_feed", { immediate: true });
+    });
   }
 
   function enhanceXiaodaFreeChat(doc) {
@@ -9667,6 +9857,7 @@
     }
 
     doc.querySelectorAll("img[alt*='Elena']").forEach((image) => {
+      image.classList.add("darlink-peer-avatar");
       image.src = profile.avatar;
       image.alt = `${profile.name} Avatar`;
     });
@@ -9681,8 +9872,12 @@
         const realName = card.twinName || card.name || card.nickname;
         if (realName) profile.name = realName;
         const where = [card.school, card.majorDirection].filter(Boolean).join(" · ");
-        profile.subtitle = where ? `${escapeHtml(where)} · ${copy("AI twin", "AI 分身", "AI 分身")}` : profile.subtitle;
-        if (title) title.innerHTML = `${escapeHtml(profile.name)} ${title.querySelector(".material-symbols-outlined")?.outerHTML || ""}`;
+        profile.subtitle = where ? escapeHtml(where) : profile.subtitle;
+        const photo = isAvatarImageSrc(card.avatar) && !String(card.avatar).startsWith("data:image/svg") ? card.avatar : "";
+        profile.avatar = photo || avatarDataUri(displayInitials(profile.name, "TA"), peerColors(profile.id));
+        profile.ownerAvatar = profile.avatar;
+        refreshPeerAvatars();
+        if (title) title.innerHTML = `${escapeHtml(profile.name)} <span class="dcm-twin-pill">${copy("AI twin", "AI 分身", "AI 分身")}</span>`;
         if (subtitle) subtitle.innerHTML = `<span class="material-symbols-outlined text-sm" data-icon="bolt">bolt</span>${profile.subtitle}`;
         const box = doc.querySelector("input[placeholder]");
         if (box) box.placeholder = copy(`Message ${profile.name}...`, `给 ${profile.name} 发消息...`, `給 ${profile.name} 發消息...`);
@@ -9837,38 +10032,48 @@
         }))
         .filter((item) => item.content);
     };
-    const appendMessage = (role, text, thinking = false) => {
-      if (role === "owner") {
-        appendStyle(doc, "owner-tag", `.darlink-owner-tag{display:inline-block;margin:0 0 4px;padding:2px 8px;border-radius:999px;background:#1d1d1f;color:#fff;font-size:11px;font-weight:700}
-          .darlink-twin-note{margin:6px auto 10px;max-width:90%;text-align:center;font-size:12px;line-height:1.5;color:#6e6e73}`);
-        const node = appendMessage("assistant", text);
-        node?.classList.add("owner");
-        node?.querySelector(".glass-bubble-ai")?.insertAdjacentHTML("afterbegin", `<span class="darlink-owner-tag">${escapeHtml(copy(`${profile.name} in person`, `${profile.name} 本人`, `${profile.name} 本人`))}</span>`);
-        return node;
-      }
+    // Avatars sit at the top of a bubble and show once per run of messages from the same
+    // side; a gap of 5+ minutes starts a new run under a small time line.
+    let lastRun = { side: "", at: 0 };
+    const peerAvatarHtml = (owner = false) => `<span class="dcm-av${owner ? " is-owner" : ""}"><img alt="${escapeHtml(profile.name)}" src="${escapeHtml(owner ? (profile.ownerAvatar || profile.avatar) : profile.avatar)}" data-dcm-peer="${owner ? "owner" : "twin"}">${owner ? "" : `<i>AI</i>`}</span>`;
+    const selfAvatarHtml = () => `<span class="dcm-av is-self"><img alt="" src="${escapeHtml(currentUserAvatarSrc() || avatarDataUri(currentUserInitials(), ["#1772f6", "#6cb6ff"]))}"></span>`;
+    const appendMessage = (role, text, thinking = false, at = null) => {
       if (!chatMessages) return null;
+      appendStyle(doc, "chat-rows", chatRowsCss());
+      const side = role === "user" ? "user" : role === "owner" ? "owner" : "ai";
+      const when = at ? new Date(at) : new Date();
+      const stamp = Number.isNaN(when.getTime()) ? Date.now() : when.getTime();
+      const gap = !lastRun.at || stamp - lastRun.at > 5 * 60 * 1000;
+      if (gap) chatMessages.insertAdjacentHTML("beforeend", `<div class="dcm-time">${escapeHtml(chatTimeLabel(stamp))}</div>`);
+      if (side === "owner" && (gap || lastRun.side !== "owner")) {
+        chatMessages.insertAdjacentHTML("beforeend", `<div class="darlink-twin-note dcm-owner-note">${escapeHtml(copy(`${profile.name} is here in person`, `${profile.name} 本人来了`, `${profile.name} 本人來了`))}</div>`);
+      }
+      const cont = !gap && lastRun.side === side;
+      lastRun = { side, at: stamp };
       const textHtml = thinking
         ? `${escapeHtml(text)}<span></span><span></span><span></span>`
         : escapeHtml(text);
-      const share = role === "user" && !thinking ? parseZhihuShare(text) : null;
-      if (share && chatMessages) {
-        chatMessages.insertAdjacentHTML("beforeend", `<div class="flex items-end gap-3 max-w-[80%] ml-auto justify-end darlink-context-message user">
-            <div class="glass-bubble-user dzs-bubble rounded-2xl rounded-br-sm shadow-md">${zhihuShareBubbleHtml(share, text)}</div>
-          </div>`);
-        scrollMessages();
-        return chatMessages.lastElementChild;
-      }
-      const html = role === "user"
-        ? `<div class="flex items-end gap-3 max-w-[80%] ml-auto justify-end darlink-context-message user">
-            <div class="glass-bubble-user rounded-2xl rounded-br-sm p-4 font-body-md text-body-md shadow-md"><p>${textHtml}</p></div>
+      const share = side === "user" && !thinking ? parseZhihuShare(text) : null;
+      const html = side === "user"
+        ? `<div class="flex items-start gap-3 max-w-[80%] ml-auto justify-end darlink-context-message user${cont ? " is-cont" : ""}">
+            ${share
+              ? `<div class="glass-bubble-user dzs-bubble rounded-2xl shadow-md">${zhihuShareBubbleHtml(share, text)}</div>`
+              : `<div class="glass-bubble-user rounded-2xl p-4 font-body-md text-body-md shadow-md"><p>${textHtml}</p></div>`}
+            ${selfAvatarHtml()}
           </div>`
-        : `<div class="flex items-end gap-3 max-w-[80%] darlink-context-message ai${thinking ? " thinking" : ""}">
-            <div class="w-8 h-8 rounded-full overflow-hidden shrink-0 shadow-sm border border-white/40"><img alt="${escapeHtml(profile.name)} Avatar Small" class="w-full h-full object-cover" src="${escapeHtml(profile.avatar)}"></div>
-            <div class="glass-bubble-ai rounded-2xl rounded-bl-sm p-4 text-on-surface font-body-md text-body-md"><p>${textHtml}</p></div>
+        : `<div class="flex items-start gap-3 max-w-[80%] darlink-context-message ai${side === "owner" ? " owner" : ""}${thinking ? " thinking" : ""}${cont ? " is-cont" : ""}">
+            ${peerAvatarHtml(side === "owner")}
+            <div class="glass-bubble-ai rounded-2xl p-4 text-on-surface font-body-md text-body-md"><p>${textHtml}</p></div>
           </div>`;
       chatMessages.insertAdjacentHTML("beforeend", html);
       scrollMessages();
       return chatMessages.lastElementChild;
+    };
+    const refreshPeerAvatars = () => {
+      doc.querySelectorAll("img[data-dcm-peer]").forEach((img) => {
+        img.src = img.dataset.dcmPeer === "owner" ? (profile.ownerAvatar || profile.avatar) : profile.avatar;
+      });
+      doc.querySelectorAll("img.darlink-peer-avatar").forEach((img) => { img.src = profile.avatar; });
     };
     const submitMessage = async (override = "") => {
       if (sending) return;
@@ -9935,7 +10140,6 @@
       input?.focus();
     };
 
-    const historySavedHint = () => copy("Chat history saved", "聊天记录已保存", "聊天記錄已保存");
     const finishContextualBootstrap = () => {
       doc.body.classList.remove("darlink-context-chat-booting");
       doc.body.classList.add("darlink-contextual-chat-ready");
@@ -10030,9 +10234,6 @@
         } else if (cached?.session_id) {
           sessionId = cached.session_id;
         }
-        if (sessionId && subtitle) {
-          subtitle.innerHTML = `<span class="material-symbols-outlined text-sm" data-icon="bolt">bolt</span>${profile.subtitle} · ${historySavedHint()}`;
-        }
         if (!sessionId) {
           renderSeedConversation();
           return;
@@ -10049,7 +10250,7 @@
             if (key === lastKey) return;
             lastKey = key;
             const role = item.role === "user" ? "user" : item.role === "owner" ? "owner" : "assistant";
-            appendMessage(role, content);
+            appendMessage(role, content, false, utcStamp(item.created_at));
           });
           const lastItem = historyRes.messages[historyRes.messages.length - 1];
           if (profile.type === "user_twin" && lastItem && lastItem.role === "user") {
@@ -10062,7 +10263,7 @@
               const fresh = (again.messages || []).filter((m) => m.id && !seenMessageIds.has(m.id) && m.role !== "user");
               if (fresh.length) {
                 waiting?.remove();
-                fresh.forEach((m) => { seenMessageIds.add(m.id); appendMessage(m.role === "owner" ? "owner" : "assistant", normalize(m.content || "")); });
+                fresh.forEach((m) => { seenMessageIds.add(m.id); appendMessage(m.role === "owner" ? "owner" : "assistant", normalize(m.content || ""), false, utcStamp(m.created_at)); });
               } else if (tries < 8) {
                 (doc.defaultView || window).setTimeout(waitReply, 4000);
               } else {
@@ -10090,7 +10291,7 @@
         res.messages.forEach((item) => {
           if (!item.id || seenMessageIds.has(item.id)) return;
           seenMessageIds.add(item.id);
-          if (item.role === "owner" && item.content) appendMessage("owner", normalize(item.content));
+          if (item.role === "owner" && item.content) appendMessage("owner", normalize(item.content), false, utcStamp(item.created_at));
         });
       }, 15000);
     }
