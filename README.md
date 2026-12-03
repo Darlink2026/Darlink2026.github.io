@@ -21,8 +21,8 @@ git add -A && git commit -m "Sync frontend" && git push
 ## 接口怎么连到服务器
 
 GitHub Pages 只能放静态文件。App 原本的 `/api`、`/chat`、`/personas`、`/profile`、`/distill`
-请求由 `darlink-pages.js` 转发到服务器当前的公网地址；地址读自
-https://alitaxky.icu/darlink/backend.json（服务器上的 `darlink-publish-url` 会自动更新它）。
+请求由 `darlink-pages.js` 转发到服务器当前的公网地址，地址写在本仓库的 `backend.json` 里。
+服务器换了地址（例如 trycloudflare 隧道重启）时，只要改这个文件里的 `url` 并推送即可。
 
 服务器后端需要：
 

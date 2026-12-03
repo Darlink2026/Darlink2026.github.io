@@ -17,7 +17,7 @@ COMMIT=$(git -C "$SRC" rev-parse --short "$REF^{commit}")
 
 # Clear the previous copy, keep this repo's own files.
 find "$SITE" -mindepth 1 -maxdepth 1 \
-  ! -name .git ! -name tools ! -name README.md ! -name CNAME \
+  ! -name .git ! -name tools ! -name README.md ! -name CNAME ! -name backend.json \
   -exec rm -rf {} +
 
 # frontend/README.md (how to run it locally) and vercel.json do not apply here

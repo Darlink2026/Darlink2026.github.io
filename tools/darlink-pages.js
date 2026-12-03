@@ -4,8 +4,8 @@
  * The app was written for a server where nginx serves the pages and proxies /api, /chat ...
  * to the backend on the same origin. GitHub Pages only serves files, so this script (loaded
  * first in every page) rewrites those same-origin calls to the server's public address.
- * The address can change (Cloudflare quick tunnel), so it is read from a small JSON file the
- * server keeps up to date, and cached for the iframe pages.
+ * The address can change (Cloudflare quick tunnel), so it is read from /backend.json in this
+ * site (edit that one file when the server moves), and cached for the iframe pages.
  *
  * Override for testing: open any page with ?api=https://your-server (saved until ?api=reset).
  */
@@ -13,7 +13,7 @@
   "use strict";
   if (window.__darlinkPages) return;
 
-  var BACKEND_JSON = "https://alitaxky.icu/darlink/backend.json";
+  var BACKEND_JSON = "/backend.json";
   var STORE_KEY = "darlink-pages-backend";
   var OVERRIDE_KEY = "darlink-pages-backend-override";
   var MAX_AGE_MS = 10 * 60 * 1000;
